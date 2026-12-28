@@ -3,7 +3,8 @@
 import { useEffect, useState, useTransition } from 'react';
 import { clockIn, clockOut, correctClockIn } from '@/app/(app)/actions';
 import { DayEditor } from './DayEditor';
-import { fmtHM, hhmm, isOpen, KIND_LABEL, nowBerlinHM, timeToMin, type Entry } from '@/lib/zeit';
+import { fmtHM, hhmm, isOpen, nowBerlinHM, timeToMin, type Entry } from '@/lib/zeit';
+import { useT } from './LangProvider';
 
 type Props = {
   date: string;
@@ -39,26 +40,28 @@ export function TodayCard({ date, title, entry, target, actual, defaultBreak, su
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const open = isOpen(entry);
+  const T = useT();
+  const t = T.clock;
   const since = useSince(open ? entry!.start_time : null);
 
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>) => {
     setError(null);
     startTransition(async () => {
       const res = await fn();
-      if (!res.ok) setError(res.error ?? 'Das hat nicht geklappt.');
+      if (!res.ok) setError(res.error ?? T.failed);
     });
   };
 
   // ── Nur die Kommen-Zeit korrigieren ──
   if (mode === 'kommen' && open) {
     return (
-      <section className="card form" aria-label="Kommen-Zeit korrigieren">
+      <section className="card form" aria-label={t.fixIn}>
         <div>
           <div className="label">{title}</div>
-          <div style={{ fontSize: 22, fontWeight: 800 }}>Kommen-Zeit korrigieren</div>
+          <div style={{ fontSize: 22, fontWeight: 800 }}>{t.fixIn}</div>
         </div>
         <div className="field">
-          <label htmlFor="kommen-zeit">Gekommen um</label>
+          <label htmlFor="kommen-zeit">{t.cameAt}</label>
           <input id="kommen-zeit" type="time" className="input" value={kommen} onChange={(e) => setKommen(e.target.value)} step={300} />
         </div>
         {error && <div className="error" role="alert">{error}</div>}
@@ -73,10 +76,10 @@ export function TodayCard({ date, title, entry, target, actual, defaultBreak, su
             })
           }
         >
-          {pending ? 'Speichert…' : 'Speichern'}
+          {pending ? T.saving : T.save}
         </button>
         <button className="btn btn-ghost btn-sm" onClick={() => { setError(null); setMode('stempel'); }}>
-          Abbrechen
+          {T.cancel}
         </button>
       </section>
     );
@@ -85,10 +88,10 @@ export function TodayCard({ date, title, entry, target, actual, defaultBreak, su
   // ── Von Hand eintragen oder ändern ──
   if (mode === 'hand') {
     return (
-      <section className="card form" aria-label="Heute von Hand eintragen">
+      <section className="card form" aria-label={t.manual}>
         <div>
           <div className="label">{title}</div>
-          <div style={{ fontSize: 22, fontWeight: 800 }}>{entry ? 'Eintrag ändern' : 'Von Hand eintragen'}</div>
+          <div style={{ fontSize: 22, fontWeight: 800 }}>{entry ? t.editEntry : t.manual}</div>
         </div>
         <DayEditor
           key={entry ? `${entry.kind}${entry.start_time}${entry.end_time}${entry.break_min}` : 'neu'}
@@ -100,7 +103,7 @@ export function TodayCard({ date, title, entry, target, actual, defaultBreak, su
           onDone={() => setMode('stempel')}
         />
         <button className="btn btn-ghost btn-sm" onClick={() => setMode('stempel')}>
-          Abbrechen
+          {T.cancel}
         </button>
       </section>
     );
@@ -109,15 +112,15 @@ export function TodayCard({ date, title, entry, target, actual, defaultBreak, su
   // ── Noch nicht da: Kommen ──
   if (!entry) {
     return (
-      <section className="card form clock" aria-label="Kommen">
+      <section className="card form clock" aria-label={t.in}>
         <div className="label">{title}</div>
         <button className="clock-btn in" disabled={pending} onClick={() => run(clockIn)}>
-          <span className="clock-word">{pending ? '…' : 'Kommen'}</span>
-          <span className="clock-sub">Uhrzeit wird gespeichert</span>
+          <span className="clock-word">{pending ? '…' : t.in}</span>
+          <span className="clock-sub">{t.inSub}</span>
         </button>
         {error && <div className="error" role="alert">{error}</div>}
         <button className="btn btn-ghost btn-sm" onClick={() => setMode('hand')}>
-          Zeiten von Hand eintragen
+          {t.byHand}
         </button>
       </section>
     );
@@ -127,34 +130,34 @@ export function TodayCard({ date, title, entry, target, actual, defaultBreak, su
   if (open) {
     const worked = Math.max(0, since - (pause && since > defaultBreak ? defaultBreak : 0));
     return (
-      <section className="card form clock" aria-label="Gehen">
+      <section className="card form clock" aria-label={t.out}>
         <div className="label">{title}</div>
         <div className="row between">
           <div>
-            <div className="small muted" style={{ fontWeight: 700 }}>Gekommen um</div>
+            <div className="small muted" style={{ fontWeight: 700 }}>{t.cameAt}</div>
             <div style={{ fontSize: 28, fontWeight: 800 }}>{hhmm(entry.start_time)}</div>
           </div>
           <div style={{ textAlign: 'right' }}>
-            <div className="small muted" style={{ fontWeight: 700 }}>Bisher</div>
+            <div className="small muted" style={{ fontWeight: 700 }}>{t.sofar}</div>
             <div style={{ fontSize: 28, fontWeight: 800 }}>{fmtHM(worked)}</div>
           </div>
         </div>
         <label className="toggle">
           <span>
-            <strong>Pause gemacht</strong>
+            <strong>{T.day.pause}</strong>
             <br />
-            <span className="small muted">{pause ? `${defaultBreak} Min. werden abgezogen` : 'Durchgearbeitet, nichts wird abgezogen'}</span>
+            <span className="small muted">{pause ? T.day.pauseOn(defaultBreak) : T.day.pauseOff}</span>
           </span>
           <input type="checkbox" checked={pause} onChange={(e) => setPause(e.target.checked)} />
           <span className="switch" aria-hidden="true" />
         </label>
         <button className="clock-btn out" disabled={pending} onClick={() => run(() => clockOut(pause))}>
-          <span className="clock-word">{pending ? '…' : 'Gehen'}</span>
-          <span className="clock-sub">Feierabend um {nowBerlinHM()}</span>
+          <span className="clock-word">{pending ? '…' : t.out}</span>
+          <span className="clock-sub">{t.outSub(nowBerlinHM())}</span>
         </button>
         {error && <div className="error" role="alert">{error}</div>}
         <button className="btn btn-ghost btn-sm" onClick={() => { setKommen(hhmm(entry.start_time)); setMode('kommen'); }}>
-          Kommen-Zeit korrigieren
+          {t.fixIn}
         </button>
       </section>
     );
@@ -163,25 +166,25 @@ export function TodayCard({ date, title, entry, target, actual, defaultBreak, su
   // ── Fertig für heute ──
   const diff = actual === null ? 0 : actual - target;
   return (
-    <section className="card form" aria-label="Heute">
+    <section className="card form" aria-label={T.nav.today}>
       <div className="row between">
         <div>
           <div className="label">{title}</div>
           <div style={{ fontSize: 24, fontWeight: 800 }}>
-            {entry.kind === 'arbeit' ? `${hhmm(entry.start_time)}–${hhmm(entry.end_time)}` : KIND_LABEL[entry.kind]}
+            {entry.kind === 'arbeit' ? `${hhmm(entry.start_time)}–${hhmm(entry.end_time)}` : T.kindLong[entry.kind]}
           </div>
           <div className="small muted">
-            {entry.kind === 'arbeit' && (entry.break_min > 0 ? `mit ${entry.break_min} Min. Pause · ` : 'ohne Pause · ')}
-            {actual !== null && `${fmtHM(actual)} Std.`}
+            {entry.kind === 'arbeit' && (entry.break_min > 0 ? t.withBreak(entry.break_min) : t.noBreak)}
+            {actual !== null && `${fmtHM(actual)} ${T.hours}`}
           </div>
         </div>
         <span className={`pill ${diff > 0 ? 'plus' : diff < 0 ? 'minus' : 'zero'}`} style={{ fontSize: 16 }}>
           {fmtHM(diff, true)}
         </span>
       </div>
-      <div className="ok">Schönen Feierabend.</div>
+      <div className="ok">{t.bye}</div>
       <button className="btn btn-ghost btn-block" onClick={() => setMode('hand')}>
-        Ändern
+        {t.change}
       </button>
     </section>
   );

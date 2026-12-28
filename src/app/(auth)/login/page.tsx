@@ -1,11 +1,11 @@
 import { AuthForm } from '../AuthForm';
 import { AuthShell } from '../AuthShell';
 
-export const metadata = { title: 'Anmelden · Zeitkonto' };
+export const metadata = { title: 'Zeitkonto' };
 
 export default function LoginPage() {
   return (
-    <AuthShell tagline="Deine Arbeitszeiten an einem Ort.">
+    <AuthShell tagline="taglineLogin">
       <AuthForm mode="login" />
     </AuthShell>
   );

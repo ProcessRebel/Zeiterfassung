@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { DayEditor } from './DayEditor';
-import { dayMonth, fmtHM, hhmm, KIND_SHORT, shiftMonth, wdShort, type DayRow, type Entry } from '@/lib/zeit';
+import { dayMonth, fmtHM, hhmm, shiftMonth, type DayRow, type Entry } from '@/lib/zeit';
+import { monthOnlyL, wdShortL } from '@/lib/i18n';
+import { useT } from './LangProvider';
 
 type Props = {
   month: string;
@@ -18,6 +20,8 @@ type Props = {
 
 export function MonthList({ month, rows, defaultBreak, initialOpen, backfill, lastWorkBefore, nextMissingAfterMonth, today: todayISO }: Props) {
   const router = useRouter();
+  const T = useT();
+  const t = T.month;
   const [open, setOpen] = useState<string | null>(initialOpen);
   const [lastDraft, setLastDraft] = useState<Entry | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -58,8 +62,8 @@ export function MonthList({ month, rows, defaultBreak, initialOpen, backfill, la
 
   const visible = rows.filter((r) => !r.beforeStart);
   const nextLabelFor = (date: string) => {
-    if (missing.some((d) => d > date)) return 'Speichern & nächster Tag';
-    if (nextMissingAfterMonth) return `Speichern & weiter im ${new Intl.DateTimeFormat('de-DE', { month: 'long' }).format(new Date(`${shiftMonth(month, 1)}-01T12:00:00`))}`;
+    if (missing.some((d) => d > date)) return t.saveNext;
+    if (nextMissingAfterMonth) return t.saveNextMonth(monthOnlyL(T, shiftMonth(month, 1)));
     return null;
   };
 
@@ -70,18 +74,18 @@ export function MonthList({ month, rows, defaultBreak, initialOpen, backfill, la
         const e = r.entry;
         const weekendEmpty = r.target === 0 && !e && !r.holiday;
         let what: React.ReactNode;
-        if (r.open) what = r.future || r.date === todayISO ? `seit ${hhmm(e!.start_time)} da` : `${hhmm(e!.start_time)}–? · Gehen fehlt`;
-        else if (e) what = e.kind === 'arbeit' ? `${hhmm(e.start_time)}–${hhmm(e.end_time)}${e.break_min > 0 ? '' : ' · ohne Pause'}` : KIND_SHORT[e.kind];
+        if (r.open) what = r.future || r.date === todayISO ? t.hereSince(hhmm(e!.start_time)) : t.outMissing(hhmm(e!.start_time));
+        else if (e) what = e.kind === 'arbeit' ? `${hhmm(e.start_time)}–${hhmm(e.end_time)}${e.break_min > 0 ? '' : t.noBreak}` : T.kind[e.kind];
         else if (r.holiday) what = r.holiday;
-        else if (r.missing) what = 'fehlt noch';
+        else if (r.missing) what = t.stillMissing;
         else if (r.target === 0) what = '';
         else what = '';
 
         let pill: React.ReactNode = null;
-        if (r.open) pill = <span className={`pill ${r.date === todayISO ? 'kind' : 'minus'}`}>{r.date === todayISO ? 'läuft' : 'offen'}</span>;
+        if (r.open) pill = <span className={`pill ${r.date === todayISO ? 'kind' : 'minus'}`}>{r.date === todayISO ? t.running : T.home.open}</span>;
         else if (r.diff !== null) pill = <span className={`pill ${r.diff > 0 ? 'plus' : r.diff < 0 ? 'minus' : 'zero'}`}>{fmtHM(r.diff, true)}</span>;
-        else if (r.holiday) pill = <span className="pill hol">Feiertag</span>;
-        else if (r.missing) pill = <span className="pill miss">offen</span>;
+        else if (r.holiday) pill = <span className="pill hol">{t.holiday}</span>;
+        else if (r.missing) pill = <span className="pill miss">{T.home.open}</span>;
 
         return (
           <article
@@ -93,7 +97,7 @@ export function MonthList({ month, rows, defaultBreak, initialOpen, backfill, la
           >
             <button type="button" className="dayhead" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.date)}>
               <span className="date">
-                <b>{wdShort(r.date)}</b>
+                <b>{wdShortL(T, r.date)}</b>
                 <span>{dayMonth(r.date)}</span>
               </span>
               <span className={`what${e ? '' : ' empty'}`}>

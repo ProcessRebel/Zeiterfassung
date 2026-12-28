@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from 'react';
 import { deleteEntry, saveEntry } from '@/app/(app)/actions';
-import { actualFor, fmtHM, hhmm, KIND_LABEL, type Entry, type Kind } from '@/lib/zeit';
+import { actualFor, fmtHM, hhmm, type Entry, type Kind } from '@/lib/zeit';
+import { useT } from './LangProvider';
 
 type Props = {
   date: string;
@@ -26,6 +27,8 @@ export function DayEditor({ date, entry, target, defaultBreak, suggest, onDone, 
   const [note, setNote] = useState(entry?.note ?? '');
   const [error, setError] = useState<string | null>(null);
   const [pending, start_] = useTransition();
+  const T = useT();
+  const t = T.day;
 
   const draft: Entry = {
     work_date: date,
@@ -60,7 +63,7 @@ export function DayEditor({ date, entry, target, defaultBreak, suggest, onDone, 
   }
 
   function remove() {
-    if (!confirm('Eintrag für diesen Tag löschen?')) return;
+    if (!confirm(t.delConfirm)) return;
     start_(async () => {
       const res = await deleteEntry(date);
       if (!res.ok) setError(res.error);
@@ -70,10 +73,10 @@ export function DayEditor({ date, entry, target, defaultBreak, suggest, onDone, 
 
   return (
     <div className="form">
-      <div className="seg" role="radiogroup" aria-label="Art des Tages">
+      <div className="seg" role="radiogroup" aria-label={t.kindAria}>
         {KINDS.map((k) => (
           <button key={k} type="button" role="radio" aria-checked={kind === k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>
-            {k === 'ausgleich' ? 'Frei (Ü)' : KIND_LABEL[k].replace('Gearbeitet', 'Arbeit')}
+            {T.kind[k]}
           </button>
         ))}
       </div>
@@ -82,19 +85,19 @@ export function DayEditor({ date, entry, target, defaultBreak, suggest, onDone, 
         <>
           <div className="grid2">
             <div className="field">
-              <label htmlFor={`von-${date}`}>Von</label>
+              <label htmlFor={`von-${date}`}>{t.from}</label>
               <input id={`von-${date}`} type="time" className="input" value={start} onChange={(e) => setStart(e.target.value)} step={300} />
             </div>
             <div className="field">
-              <label htmlFor={`bis-${date}`}>Bis</label>
+              <label htmlFor={`bis-${date}`}>{t.to}</label>
               <input id={`bis-${date}`} type="time" className="input" value={end} onChange={(e) => setEnd(e.target.value)} step={300} />
             </div>
           </div>
           <label className="toggle">
             <span>
-              <strong>Pause gemacht</strong>
+              <strong>{t.pause}</strong>
               <br />
-              <span className="small muted">{pause ? `${breakLen} Min. werden abgezogen` : 'Durchgearbeitet, nichts wird abgezogen'}</span>
+              <span className="small muted">{pause ? t.pauseOn(breakLen) : t.pauseOff}</span>
             </span>
             <input type="checkbox" checked={pause} onChange={(e) => setPause(e.target.checked)} />
             <span className="switch" aria-hidden="true" />
@@ -105,19 +108,19 @@ export function DayEditor({ date, entry, target, defaultBreak, suggest, onDone, 
       {kind !== 'arbeit' && (
         <p className="small muted" style={{ margin: 0 }}>
           {kind === 'ausgleich'
-            ? `Ein freier Tag aus dem Überstundenkonto. Es werden ${fmtHM(target)} Std. abgezogen.`
-            : `Zählt wie ein normaler Arbeitstag (${fmtHM(target)} Std.). Das Konto bleibt gleich.`}
+            ? t.ausgleichHint(fmtHM(target))
+            : t.normalHint(fmtHM(target))}
         </p>
       )}
 
       <div className="field">
-        <label htmlFor={`notiz-${date}`}>Notiz (freiwillig)</label>
-        <input id={`notiz-${date}`} className="input" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="z. B. Mailing BluePrint, Inventur" />
+        <label htmlFor={`notiz-${date}`}>{t.note}</label>
+        <input id={`notiz-${date}`} className="input" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder={t.notePh} />
       </div>
 
       <div className="result" aria-live="polite">
         <span className="small muted">
-          {actual === null ? 'Beginn und Ende fehlen' : <>Zeit <b style={{ color: 'var(--ink)' }}>{fmtHM(actual)}</b> · Soll {fmtHM(target)}</>}
+          {actual === null ? t.noTimes : <>{t.time} <b style={{ color: 'var(--ink)' }}>{fmtHM(actual)}</b> · {t.target} {fmtHM(target)}</>}
         </span>
         <span className={`val ${diff === null ? '' : ''}`} style={{ color: diff === null ? 'var(--faint)' : diff > 0 ? 'var(--plus)' : diff < 0 ? 'var(--minus)' : 'var(--muted)' }}>
           {diff === null ? '–' : fmtHM(diff, true)}
@@ -130,21 +133,21 @@ export function DayEditor({ date, entry, target, defaultBreak, suggest, onDone, 
         {nextLabel && onNext ? (
           <>
             <button type="button" className="btn btn-ghost" disabled={pending || !timesOk} onClick={() => submit()}>
-              Speichern
+              {T.save}
             </button>
             <button type="button" className="btn grow" disabled={pending || !timesOk} onClick={() => submit('next')}>
-              {pending ? 'Speichert…' : nextLabel}
+              {pending ? T.saving : nextLabel}
             </button>
           </>
         ) : (
           <button type="button" className="btn grow" disabled={pending || !timesOk} onClick={() => submit()}>
-            {pending ? 'Speichert…' : entry ? 'Änderung speichern' : 'Speichern'}
+            {pending ? T.saving : entry ? t.saveChange : T.save}
           </button>
         )}
       </div>
       {entry && (
         <button type="button" className="btn btn-danger btn-sm" style={{ alignSelf: 'flex-start' }} disabled={pending} onClick={remove}>
-          Eintrag löschen
+          {t.del}
         </button>
       )}
     </div>

@@ -56,7 +56,8 @@ function offline() {
 <style>body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f5f2ec;color:#17231f;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}
 .c{background:#fff;border-radius:20px;padding:24px;max-width:420px;box-shadow:0 6px 18px -12px rgba(0,0,0,.25)}h1{font-size:22px;margin:0 0 8px}p{margin:0 0 16px;line-height:1.45;color:#5b6662}
 a{display:inline-block;background:#1d6b5a;color:#fff;text-decoration:none;font-weight:800;padding:12px 18px;border-radius:14px}</style></head>
-<body><div class="c"><h1>Gerade nicht erreichbar</h1><p>Die Datenbank antwortet im Moment nicht. Deine Zeiten sind sicher gespeichert. Bitte in ein paar Minuten nochmal versuchen. Klappt es dann immer noch nicht, Timon Bescheid geben.</p><a href="/">Nochmal versuchen</a></div></body></html>`;
+<body><div class="c"><h1>Gerade nicht erreichbar</h1><p>Die Datenbank antwortet im Moment nicht. Deine Zeiten sind sicher gespeichert. Bitte in ein paar Minuten nochmal versuchen. Klappt es dann immer noch nicht, Timon Bescheid geben.</p>
+<h1>Tạm thời không truy cập được</h1><p>Cơ sở dữ liệu hiện chưa phản hồi. Giờ làm của bạn vẫn được lưu an toàn. Vui lòng thử lại sau vài phút. Nếu vẫn không được, hãy báo cho Timon.</p><a href="/">Nochmal versuchen · Thử lại</a></div></body></html>`;
   return new NextResponse(html, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
 

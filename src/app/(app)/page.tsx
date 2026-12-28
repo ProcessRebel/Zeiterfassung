@@ -1,28 +1,28 @@
 import Link from 'next/link';
 import { TodayCard } from '@/components/TodayCard';
 import { getEntries, getSession } from '@/lib/data';
+import { getT } from '@/lib/lang-server';
+import { fmtLongL, wdLongL, wdShortL } from '@/lib/i18n';
 import {
   addDays,
   dateDE,
   dayMonth,
   dayRow,
   fmtHM,
-  fmtLong,
   hhmm,
   holidayName,
   monthKey,
   summarize,
   todayBerlin,
   vacationFor,
-  wdLong,
-  wdShort,
   weekStart,
 } from '@/lib/zeit';
 
-export const metadata = { title: 'Heute · Zeitkonto' };
+export const metadata = { title: 'Zeitkonto' };
 
 export default async function HomePage() {
-  const [{ profile }, entries] = await Promise.all([getSession(), getEntries()]);
+  const [{ profile }, entries, T] = await Promise.all([getSession(), getEntries(), getT()]);
+  const t = T.home;
   const today = todayBerlin();
   const byDate = new Map(entries.map((e) => [e.work_date, e]));
   const sum = summarize(entries, profile, today);
@@ -38,10 +38,10 @@ export default async function HomePage() {
   const weekActual = week.reduce((s, d) => s + (d.actual ?? 0), 0);
   const weekTarget = week.reduce((s, d) => s + d.target, 0);
 
-  const hello = profile.name ? `Hallo ${profile.name}` : 'Hallo';
+  const hello = t.hello(profile.name);
   const tone = sum.balance > 0 ? 'plus' : sum.balance < 0 ? 'minus' : '';
   const hol = holidayName(today);
-  const title = `${wdLong(today)}, ${dateDE(today)}${hol ? ` · ${hol}` : todayRow.target === 0 ? ' · kein Arbeitstag' : ''}`;
+  const title = `${wdLongL(T, today)}, ${dateDE(today)}${hol ? ` · ${hol}` : todayRow.target === 0 ? ` · ${t.noWorkday}` : ''}`;
 
   return (
     <main className="page">
@@ -62,60 +62,60 @@ export default async function HomePage() {
         suggest={suggest}
       />
 
-      <section className="balance" aria-label="Überstundenkonto">
-        <div className="label">Überstundenkonto heute</div>
+      <section className="balance" aria-label={t.balanceTitle}>
+        <div className="label">{t.balanceTitle}</div>
         <div className={`big ${tone}`}>{fmtHM(sum.balance, true)}</div>
         <div className="explain">
-          {sum.balance === 0 ? 'Ausgeglichen.' : sum.balance > 0 ? `Du hast ${fmtLong(sum.balance)} gut.` : `Dir fehlen ${fmtLong(sum.balance).replace('minus ', '')}.`}
+          {sum.balance === 0 ? t.even : sum.balance > 0 ? t.plus(fmtLongL(T, sum.balance)) : t.minus(fmtLongL(T, sum.balance))}
         </div>
         <div className="parts">
-          <span className="part">Übertrag {dateDE(profile.start_date)}: <b>{fmtHM(profile.start_balance_min, true)}</b></span>
-          <span className="part">seitdem: <b>{fmtHM(sum.fromEntries, true)}</b></span>
-          {vac && <span className="part">Resturlaub {vac.year}: <b>{vac.left} Tage</b></span>}
+          <span className="part">{t.carry(dateDE(profile.start_date))} <b>{fmtHM(profile.start_balance_min, true)}</b></span>
+          <span className="part">{t.since} <b>{fmtHM(sum.fromEntries, true)}</b></span>
+          {vac && <span className="part">{t.vacLeft(vac.year)} <b>{t.days(vac.left)}</b></span>}
         </div>
       </section>
 
       {sum.openDays.filter((d) => d < today).map((d) => (
         <Link key={d} href={`/monat?m=${monthKey(d)}&tag=${d}`} className="note" style={{ background: 'var(--minus-tint)', color: '#7a2a18' }}>
           <span>
-            <strong>Gehen vergessen am {dateDE(d)}</strong>
+            <strong>{t.forgotOut(dateDE(d))}</strong>
             <br />
-            <span className="small">Bitte die Uhrzeit nachtragen, sonst zählt der Tag nicht.</span>
+            <span className="small">{t.forgotOutHint}</span>
           </span>
-          <span className="btn btn-sm" style={{ background: 'var(--minus)' }}>Nachtragen</span>
+          <span className="btn btn-sm" style={{ background: 'var(--minus)' }}>{t.backfill}</span>
         </Link>
       ))}
 
       {sum.missingDays.length > 0 && (
         <Link href={`/monat?m=${monthKey(sum.firstMissing!)}&nachtragen=1`} className="note">
           <span>
-            <strong>{sum.missingDays.length} Arbeitstage ohne Eintrag</strong>
+            <strong>{t.missing(sum.missingDays.length)}</strong>
             <br />
-            <span className="small">Ab {dateDE(sum.firstMissing!)}. Sie zählen erst, wenn sie eingetragen sind.</span>
+            <span className="small">{t.missingHint(dateDE(sum.firstMissing!))}</span>
           </span>
-          <span className="btn btn-sm" style={{ background: 'var(--amber)' }}>Nachtragen</span>
+          <span className="btn btn-sm" style={{ background: 'var(--amber)' }}>{t.backfill}</span>
         </Link>
       )}
 
 
-      <div className="h2">Diese Woche</div>
-      <section className="card form" aria-label="Diese Woche">
+      <div className="h2">{t.thisWeek}</div>
+      <section className="card form" aria-label={t.thisWeek}>
         <div className="week">
           {week.map((d) => (
             <Link key={d.date} href={`/monat?m=${monthKey(d.date)}&tag=${d.date}`} className={d.date === today ? 'today' : ''}>
-              <span className="wd">{wdShort(d.date)} {dayMonth(d.date)}</span>
+              <span className="wd">{wdShortL(T, d.date)} {dayMonth(d.date)}</span>
               <span className="h">{d.holiday ? '·' : d.actual === null ? '–' : fmtHM(d.actual)}</span>
               <span
                 className="d"
                 style={{ color: d.diff === null ? 'var(--faint)' : d.diff > 0 ? 'var(--plus)' : d.diff < 0 ? 'var(--minus)' : 'var(--muted)' }}
               >
-                {d.holiday ? 'Feiertag' : d.diff === null ? (d.future ? '' : 'offen') : fmtHM(d.diff, true)}
+                {d.holiday ? t.holiday : d.diff === null ? (d.future ? '' : t.open) : fmtHM(d.diff, true)}
               </span>
             </Link>
           ))}
         </div>
         <div className="row between small">
-          <span className="muted">Woche: {fmtHM(weekActual)} von {fmtHM(weekTarget)} Std.</span>
+          <span className="muted">{t.week(fmtHM(weekActual), fmtHM(weekTarget))}</span>
           <span style={{ fontWeight: 800, color: weekActual - weekTarget >= 0 ? 'var(--plus)' : 'var(--minus)' }}>
             {weekActual >= weekTarget ? fmtHM(weekActual - weekTarget, true) : ''}
           </span>

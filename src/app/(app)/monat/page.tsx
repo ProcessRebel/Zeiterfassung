@@ -1,15 +1,18 @@
 import Link from 'next/link';
 import { MonthList } from '@/components/MonthList';
 import { getEntries, getSession } from '@/lib/data';
-import { daysOfMonth, dayRow, fmtHM, hhmm, monthKey, monthName, shiftMonth, summarize, todayBerlin } from '@/lib/zeit';
+import { daysOfMonth, dayRow, fmtHM, hhmm, monthKey, shiftMonth, summarize, todayBerlin } from '@/lib/zeit';
+import { getT } from '@/lib/lang-server';
+import { monthNameL } from '@/lib/i18n';
 
-export const metadata = { title: 'Monat · Zeitkonto' };
+export const metadata = { title: 'Zeitkonto' };
 
 type Search = Promise<{ m?: string; tag?: string; nachtragen?: string }>;
 
 export default async function MonthPage({ searchParams }: { searchParams: Search }) {
   const sp = await searchParams;
-  const [{ profile }, entries] = await Promise.all([getSession(), getEntries()]);
+  const [{ profile }, entries, T] = await Promise.all([getSession(), getEntries(), getT()]);
+  const t = T.month;
   const today = todayBerlin();
   const sum = summarize(entries, profile, today);
 
@@ -54,41 +57,41 @@ export default async function MonthPage({ searchParams }: { searchParams: Search
   return (
     <main className="page">
       <div className="monthnav">
-        <Link href={`/monat?m=${prev}${backfill ? '&nachtragen=1' : ''}`} className={`btn-icon btn${prev < firstMonth ? ' disabled' : ''}`} aria-label="Vormonat">
+        <Link href={`/monat?m=${prev}${backfill ? '&nachtragen=1' : ''}`} className={`btn-icon btn${prev < firstMonth ? ' disabled' : ''}`} aria-label={t.prev}>
           ‹
         </Link>
-        <div className="title">{monthName(month)}</div>
-        <Link href={`/monat?m=${next}${backfill ? '&nachtragen=1' : ''}`} className={`btn-icon btn${next > lastMonth ? ' disabled' : ''}`} aria-label="Nächster Monat">
+        <div className="title">{monthNameL(T, month)}</div>
+        <Link href={`/monat?m=${next}${backfill ? '&nachtragen=1' : ''}`} className={`btn-icon btn${next > lastMonth ? ' disabled' : ''}`} aria-label={t.next}>
           ›
         </Link>
       </div>
 
       <div className="stats">
         <div className="stat">
-          <div className="k">Gearbeitet</div>
+          <div className="k">{t.worked}</div>
           <div className="v">{fmtHM(worked)}</div>
         </div>
         <div className="stat">
-          <div className="k">Plus/Minus</div>
+          <div className="k">{t.plusMinus}</div>
           <div className="v" style={{ color: diff > 0 ? 'var(--plus)' : diff < 0 ? 'var(--minus)' : 'var(--ink)' }}>{fmtHM(diff, true)}</div>
         </div>
         <div className="stat">
-          <div className="k">Offen</div>
-          <div className="v" style={{ color: missingCount ? 'var(--amber)' : 'var(--ink)' }}>{missingCount} {missingCount === 1 ? 'Tag' : 'Tage'}</div>
+          <div className="k">{t.open}</div>
+          <div className="v" style={{ color: missingCount ? 'var(--amber)' : 'var(--ink)' }}>{T.home.days(missingCount)}</div>
         </div>
       </div>
 
       {backfill ? (
         <div className="note info">
           <span className="small">
-            <strong>Nachtragen vom Zettel:</strong> Tag antippen, Zeiten eintragen, „nächster Tag“. Die Zeiten vom Vortag sind schon vorausgefüllt.
+            <strong>{t.backfillTitle}</strong> {t.backfillHint}
           </span>
         </div>
       ) : (
         missingCount > 0 && (
           <Link href={`/monat?m=${month}&nachtragen=1`} className="note">
-            <span className="small"><strong>{missingCount} Tage fehlen</strong> in diesem Monat.</span>
-            <span className="btn btn-sm" style={{ background: 'var(--amber)' }}>Nachtragen</span>
+            <span className="small"><strong>{t.missingInMonth(missingCount)}</strong> {t.inThisMonth}</span>
+            <span className="btn btn-sm" style={{ background: 'var(--amber)' }}>{T.home.backfill}</span>
           </Link>
         )
       )}

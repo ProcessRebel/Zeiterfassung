@@ -3,15 +3,18 @@
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { login, register, type AuthState } from './actions';
+import { useT } from '@/components/LangProvider';
 
 export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(mode === 'login' ? login : register, undefined);
   const isRegister = mode === 'register';
+  const t = useT().auth;
+  const tw = useT().wait;
 
   if (state?.info) {
     return (
       <div>
-        <div className="h2">Check dein Postfach</div>
+        <div className="h2">{t.checkMail}</div>
         <p style={{ margin: 0 }}>{state.info}</p>
       </div>
     );
@@ -20,22 +23,22 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   return (
     <form action={action}>
       <div className="seg" style={{ ['--n' as string]: 2 }}>
-        <Link href="/login" className={isRegister ? '' : 'on'}>Anmelden</Link>
-        <Link href="/registrieren" className={isRegister ? 'on' : ''}>Registrieren</Link>
+        <Link href="/login" className={isRegister ? '' : 'on'}>{t.login}</Link>
+        <Link href="/registrieren" className={isRegister ? 'on' : ''}>{t.register}</Link>
       </div>
 
       {isRegister && (
         <div className="field">
-          <label htmlFor="name">Dein Name</label>
-          <input id="name" name="name" className="input" autoComplete="given-name" placeholder="z. B. Natascha" required />
+          <label htmlFor="name">{t.name}</label>
+          <input id="name" name="name" className="input" autoComplete="given-name" placeholder={t.namePh} required />
         </div>
       )}
       <div className="field">
-        <label htmlFor="email">E-Mail</label>
-        <input id="email" name="email" type="email" className="input" autoComplete="email" inputMode="email" placeholder="name@beispiel.de" required />
+        <label htmlFor="email">{t.email}</label>
+        <input id="email" name="email" type="email" className="input" autoComplete="email" inputMode="email" placeholder={t.emailPh} required />
       </div>
       <div className="field">
-        <label htmlFor="password">Passwort</label>
+        <label htmlFor="password">{t.password}</label>
         <input
           id="password"
           name="password"
@@ -43,7 +46,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
           className="input"
           autoComplete={isRegister ? 'new-password' : 'current-password'}
           minLength={isRegister ? 8 : undefined}
-          placeholder={isRegister ? 'Mindestens 8 Zeichen' : ''}
+          placeholder={isRegister ? t.passwordPh : ''}
           required
         />
       </div>
@@ -51,18 +54,18 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       {state?.error && <div className="error" role="alert">{state.error}</div>}
       {!isRegister && (
         <Link href="/passwort-vergessen" className="small" style={{ fontWeight: 700, color: 'var(--muted)', alignSelf: 'flex-end' }}>
-          Passwort vergessen?
+          {t.forgot}
         </Link>
       )}
 
       <button className="btn btn-block" disabled={pending}>
-        {pending ? 'Einen Moment…' : isRegister ? 'Konto erstellen' : 'Anmelden'}
+        {pending ? tw : isRegister ? t.create : t.login}
       </button>
       <p className="small muted" style={{ margin: 0, textAlign: 'center' }}>
         {isRegister ? (
-          <>Schon dabei? <Link href="/login" style={{ fontWeight: 700, color: 'var(--teal)' }}>Hier anmelden</Link></>
+          <>{t.already} <Link href="/login" style={{ fontWeight: 700, color: 'var(--teal)' }}>{t.loginHere}</Link></>
         ) : (
-          <>Noch kein Konto? <Link href="/registrieren" style={{ fontWeight: 700, color: 'var(--teal)' }}>Jetzt registrieren</Link></>
+          <>{t.noAccount} <Link href="/registrieren" style={{ fontWeight: 700, color: 'var(--teal)' }}>{t.registerNow}</Link></>
         )}
       </p>
     </form>
