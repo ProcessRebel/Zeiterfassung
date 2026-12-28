@@ -16,6 +16,7 @@ Arbeitszeiten eintragen und das Überstundenkonto im Blick behalten. Gebaut als 
 ### So wird gerechnet
 
 - **Arbeitstag:** Bis − Von − Pause. Ist „Pause gemacht“ aus, wird nichts abgezogen, und die durchgearbeitete Pause landet als Plus auf dem Konto.
+- **Gesetzliche Mindestpause (§ 4 Arbeitszeitgesetz):** Über 6 Stunden Arbeit zählen mindestens 30 Minuten Pause, über 9 Stunden mindestens 45. Ist weniger eingetragen, zieht die App den Rest automatisch ab, aber nie unter 6 bzw. 9 Stunden.
 - **Soll:** Montag bis Freitag je 5 Stunden (einstellbar). Feiertage in München (Bayern inklusive Mariä Himmelfahrt) rechnet die App selbst heraus.
 - **Urlaub, Krank:** zählen wie ein normaler Tag, das Konto bleibt gleich.
 - **Frei (Ü):** Das Tagessoll wird vom Konto abgezogen.

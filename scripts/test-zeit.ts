@@ -1,6 +1,6 @@
 // Prüft die Rechenlogik: npm test
 import assert from 'node:assert/strict';
-import { isOpen, actualFor, holidays, summarize, targetFor, vacationFor, fmtHM, type Entry, type Profile } from '../src/lib/zeit.ts';
+import { isOpen, actualFor, effectiveBreak, autoBreakFor, holidays, summarize, targetFor, vacationFor, fmtHM, type Entry, type Profile } from '../src/lib/zeit.ts';
 
 const p: Profile = {
   name: 'Test',
@@ -63,5 +63,15 @@ assert.equal(s2.balance, -30);
 assert.deepEqual(s2.openDays, ['2026-01-09']);
 assert.deepEqual(s2.missingDays, ['2026-01-08']);
 assert.equal(isOpen(withOpen[withOpen.length - 1]), true);
+
+// Gesetzliche Mindestpause
+assert.equal(actualFor(work('2026-01-12', '08:00', '16:30', 0), 480), 480, '8:30 ohne Pause → 8:00');
+assert.equal(actualFor(work('2026-01-12', '08:00', '16:30', 30), 480), 480, '8:30 mit 30 → 8:00');
+assert.equal(actualFor(work('2026-01-12', '08:00', '14:10', 0), 480), 360, '6:10 ohne Pause → 6:00');
+assert.equal(actualFor(work('2026-01-12', '08:00', '13:30', 0), 300), 330, '5:30 ohne Pause bleibt 5:30');
+assert.equal(actualFor(work('2026-01-12', '07:00', '17:30', 30), 480), 585, '10:30 mit 30 → 9:45 (45 Min.)');
+assert.equal(effectiveBreak(600, 60), 60, 'längere Pause bleibt');
+assert.equal(autoBreakFor(work('2026-01-12', '08:00', '16:30', 0)), 30);
+assert.equal(autoBreakFor(work('2026-01-12', '08:00', '16:30', 30)), 0);
 
 console.log('Alle Rechentests bestanden.');

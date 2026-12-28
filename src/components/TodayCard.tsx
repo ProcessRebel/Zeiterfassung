@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from 'react';
 import { clockIn, clockOut, correctClockIn } from '@/app/(app)/actions';
 import { DayEditor } from './DayEditor';
-import { fmtHM, hhmm, isOpen, nowBerlinHM, timeToMin, type Entry } from '@/lib/zeit';
+import { autoBreakFor, effectiveBreak, fmtHM, hhmm, isOpen, nowBerlinHM, timeToMin, type Entry } from '@/lib/zeit';
 import { useT } from './LangProvider';
 
 type Props = {
@@ -128,7 +128,10 @@ export function TodayCard({ date, title, entry, target, actual, defaultBreak, su
 
   // ── Da: Gehen ──
   if (open) {
-    const worked = Math.max(0, since - (pause && since > defaultBreak ? defaultBreak : 0));
+    const entered = pause && since > defaultBreak ? defaultBreak : 0;
+    const brk = effectiveBreak(since, entered);
+    const worked = Math.max(0, since - brk);
+    const autoNow = brk - entered;
     return (
       <section className="card form clock" aria-label={t.out}>
         <div className="label">{title}</div>
@@ -151,6 +154,11 @@ export function TodayCard({ date, title, entry, target, actual, defaultBreak, su
           <input type="checkbox" checked={pause} onChange={(e) => setPause(e.target.checked)} />
           <span className="switch" aria-hidden="true" />
         </label>
+        {autoNow > 0 && (
+          <div className="note" style={{ padding: '8px 12px' }}>
+            <span className="small">{T.day.legal(autoNow)}</span>
+          </div>
+        )}
         <button className="clock-btn out" disabled={pending} onClick={() => run(() => clockOut(pause))}>
           <span className="clock-word">{pending ? '…' : t.out}</span>
           <span className="clock-sub">{t.outSub(nowBerlinHM())}</span>
@@ -174,7 +182,7 @@ export function TodayCard({ date, title, entry, target, actual, defaultBreak, su
             {entry.kind === 'arbeit' ? `${hhmm(entry.start_time)}–${hhmm(entry.end_time)}` : T.kindLong[entry.kind]}
           </div>
           <div className="small muted">
-            {entry.kind === 'arbeit' && (entry.break_min > 0 ? t.withBreak(entry.break_min) : t.noBreak)}
+            {entry.kind === 'arbeit' && (entry.break_min + autoBreakFor(entry) > 0 ? t.withBreak(entry.break_min + autoBreakFor(entry)) : t.noBreak)}
             {actual !== null && `${fmtHM(actual)} ${T.hours}`}
           </div>
         </div>

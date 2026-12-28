@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { deleteEntry, saveEntry } from '@/app/(app)/actions';
-import { actualFor, fmtHM, hhmm, type Entry, type Kind } from '@/lib/zeit';
+import { actualFor, autoBreakFor, fmtHM, hhmm, type Entry, type Kind } from '@/lib/zeit';
 import { useT } from './LangProvider';
 
 type Props = {
@@ -41,6 +41,7 @@ export function DayEditor({ date, entry, target, defaultBreak, suggest, onDone, 
   const timesOk = kind !== 'arbeit' || (start && end && end > start);
   const actual = timesOk ? actualFor(draft, target) : null;
   const diff = actual === null ? null : actual - target;
+  const auto = timesOk ? autoBreakFor(draft) : 0;
 
   function submit(then?: 'next') {
     setError(null);
@@ -103,6 +104,12 @@ export function DayEditor({ date, entry, target, defaultBreak, suggest, onDone, 
             <span className="switch" aria-hidden="true" />
           </label>
         </>
+      )}
+
+      {kind === 'arbeit' && auto > 0 && (
+        <div className="note" style={{ padding: '8px 12px' }}>
+          <span className="small">{t.legal(auto)}</span>
+        </div>
       )}
 
       {kind !== 'arbeit' && (

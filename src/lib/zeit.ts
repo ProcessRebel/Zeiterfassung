@@ -182,13 +182,37 @@ export function nowBerlinHM(now = new Date()) {
 }
 
 /** Gearbeitete bzw. angerechnete Minuten eines Eintrags */
+/**
+ * Gesetzliche Mindestpause (§ 4 Arbeitszeitgesetz): mehr als 6 Std. Arbeit → 30 Min.,
+ * mehr als 9 Std. → 45 Min. Ist weniger eingetragen, wird der Rest automatisch abgezogen,
+ * aber nie so viel, dass die Arbeitszeit unter 6 bzw. 9 Std. fällt.
+ * Beispiel: 8:00–16:30 ohne Pause → 8:30 − 0:30 = 8:00. 8:00–14:10 ohne Pause → 6:00.
+ * Gibt die Pause zurück, die tatsächlich zählt (eingetragen + automatisch).
+ */
+export function effectiveBreak(span: number, entered: number) {
+  let brk = Math.max(0, entered || 0);
+  if (span - brk > 360) brk = Math.max(brk, Math.min(30, span - 360));
+  if (span - brk > 540) brk = Math.max(brk, Math.min(45, span - 540));
+  return brk;
+}
+
+/** Wie viel davon automatisch als gesetzliche Pause abgezogen wurde (0 = nichts) */
+export function autoBreakFor(e: Pick<Entry, 'kind' | 'start_time' | 'end_time' | 'break_min'>) {
+  if (e.kind !== 'arbeit') return 0;
+  const s = timeToMin(e.start_time);
+  const en = timeToMin(e.end_time);
+  if (s === null || en === null || en <= s) return 0;
+  return effectiveBreak(en - s, e.break_min) - Math.max(0, e.break_min || 0);
+}
+
 export function actualFor(e: Entry, target: number) {
   if (e.kind === 'urlaub' || e.kind === 'krank') return target; // zählt wie ein normaler Tag
   if (e.kind === 'ausgleich') return 0; // frei genommen, Soll wird vom Konto abgezogen
   const s = timeToMin(e.start_time);
   const en = timeToMin(e.end_time);
   if (s === null || en === null || en <= s) return 0;
-  return Math.max(0, en - s - (e.break_min || 0));
+  const span = en - s;
+  return Math.max(0, span - effectiveBreak(span, e.break_min));
 }
 
 export type DayRow = {

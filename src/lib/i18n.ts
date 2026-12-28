@@ -119,6 +119,7 @@ const de = {
     pause: 'Pause gemacht',
     pauseOn: (m: number) => `${m} Min. werden abgezogen`,
     pauseOff: 'Durchgearbeitet, nichts wird abgezogen',
+    legal: (m: number) => `Über 6 Std.: ${m} Min. gesetzliche Pause werden automatisch abgezogen.`,
     ausgleichHint: (t: string) => `Ein freier Tag aus dem Überstundenkonto. Es werden ${t} Std. abgezogen.`,
     normalHint: (t: string) => `Zählt wie ein normaler Arbeitstag (${t} Std.). Das Konto bleibt gleich.`,
     note: 'Notiz (freiwillig)',
@@ -187,6 +188,7 @@ const de = {
     howTitle: 'So wird gerechnet',
     how: [
       ['Arbeitstag:', 'Bis − Von − Pause. Was über dem Soll liegt, kommt aufs Konto.'],
+      ['Gesetzliche Pause:', 'über 6 Std. mindestens 30 Min., über 9 Std. mindestens 45 Min. Fehlt sie, zieht die App sie automatisch ab.'],
       ['Urlaub, Krank:', 'zählen wie ein normaler Tag, das Konto bleibt gleich.'],
       ['Frei (Ü):', 'freier Tag aus dem Überstundenkonto, das Tagessoll wird abgezogen.'],
       ['Wochenende, Feiertag:', 'Soll 0, jede Arbeitsstunde ist Plus.'],
@@ -329,6 +331,7 @@ const vi: Dict = {
     pause: 'Đã nghỉ giải lao',
     pauseOn: (m) => `Trừ ${m} phút`,
     pauseOff: 'Làm liên tục, không trừ',
+    legal: (m) => `Trên 6 giờ: tự động trừ ${m} phút nghỉ theo luật.`,
     ausgleichHint: (t) => `Một ngày nghỉ bù từ giờ làm thêm. Trừ ${t} giờ.`,
     normalHint: (t) => `Tính như một ngày làm việc bình thường (${t} giờ). Giờ làm thêm không đổi.`,
     note: 'Ghi chú (không bắt buộc)',
@@ -394,6 +397,7 @@ const vi: Dict = {
     howTitle: 'Cách tính',
     how: [
       ['Ngày làm việc:', 'Giờ ra − giờ vào − nghỉ. Phần vượt định mức được cộng vào giờ làm thêm.'],
+      ['Nghỉ theo luật:', 'trên 6 giờ ít nhất 30 phút, trên 9 giờ ít nhất 45 phút. Nếu thiếu, ứng dụng tự động trừ.'],
       ['Nghỉ phép, nghỉ ốm:', 'tính như một ngày bình thường, giờ làm thêm không đổi.'],
       ['Nghỉ bù:', 'ngày nghỉ từ giờ làm thêm, định mức của ngày bị trừ.'],
       ['Cuối tuần, ngày lễ:', 'định mức 0, mỗi giờ làm đều được cộng thêm.'],

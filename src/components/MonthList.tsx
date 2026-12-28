@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { DayEditor } from './DayEditor';
-import { dayMonth, fmtHM, hhmm, shiftMonth, type DayRow, type Entry } from '@/lib/zeit';
+import { autoBreakFor, dayMonth, fmtHM, hhmm, shiftMonth, type DayRow, type Entry } from '@/lib/zeit';
 import { monthOnlyL, wdShortL } from '@/lib/i18n';
 import { useT } from './LangProvider';
 
@@ -75,7 +75,7 @@ export function MonthList({ month, rows, defaultBreak, initialOpen, backfill, la
         const weekendEmpty = r.target === 0 && !e && !r.holiday;
         let what: React.ReactNode;
         if (r.open) what = r.future || r.date === todayISO ? t.hereSince(hhmm(e!.start_time)) : t.outMissing(hhmm(e!.start_time));
-        else if (e) what = e.kind === 'arbeit' ? `${hhmm(e.start_time)}–${hhmm(e.end_time)}${e.break_min > 0 ? '' : t.noBreak}` : T.kind[e.kind];
+        else if (e) what = e.kind === 'arbeit' ? `${hhmm(e.start_time)}–${hhmm(e.end_time)}${e.break_min + autoBreakFor(e) > 0 ? '' : t.noBreak}` : T.kind[e.kind];
         else if (r.holiday) what = r.holiday;
         else if (r.missing) what = t.stillMissing;
         else if (r.target === 0) what = '';

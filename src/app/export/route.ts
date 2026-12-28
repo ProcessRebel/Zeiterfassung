@@ -1,5 +1,5 @@
 import { getEntries, getSession } from '@/lib/data';
-import { addDays, actualFor, dateDE, fmtDecimal, hhmm, holidayName, KIND_LABEL, targetFor, todayBerlin, wdShort, type Entry } from '@/lib/zeit';
+import { addDays, actualFor, autoBreakFor, dateDE, fmtDecimal, hhmm, holidayName, KIND_LABEL, targetFor, todayBerlin, wdShort, type Entry } from '@/lib/zeit';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
       const target = targetFor(e.work_date, profile);
       const worked = actualFor(e, target);
       lines.push(
-        [profile.name, e.work_date, e.kind, hhmm(e.start_time), hhmm(e.end_time), e.break_min, worked, target, worked - target, e.note, e.source ?? '']
+        [profile.name, e.work_date, e.kind, hhmm(e.start_time), hhmm(e.end_time), e.break_min + autoBreakFor(e), worked, target, worked - target, e.note, e.source ?? '']
           .map((v) => esc(v, sep))
           .join(sep),
       );
@@ -51,7 +51,7 @@ export async function GET(request: Request) {
           e ? KIND_LABEL[e.kind] : hol ? 'Feiertag' : d > today ? '' : 'fehlt',
           e ? hhmm(e.start_time) : '',
           e ? hhmm(e.end_time) : '',
-          e && e.kind === 'arbeit' ? e.break_min : '',
+          e && e.kind === 'arbeit' ? e.break_min + autoBreakFor(e) : '',
           worked === null ? '' : fmtDecimal(worked),
           fmtDecimal(target),
           worked === null ? '' : fmtDecimal(worked - target),
